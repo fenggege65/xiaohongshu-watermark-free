@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书去水印下载 - 免费在线解析</title>
+<meta name="description" content="粘贴小红书笔记链接，免费解析无水印原图、视频和实况照片，支持单条和批量解析。">
+<style>
+  :root { --pink:#ff2442; --pink-soft:#fff0f3; --pink-light:#ffe4e9; --ink:#1a1a1a; --muted:#888; --line:#f0e3e6; --radius:14px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; background:#fff5f6; color:var(--ink); line-height:1.6; }
+  header { background:linear-gradient(135deg,#ff2442,#ff5c7a); color:#fff; padding:28px 16px 22px; text-align:center; }
+  header h1 { font-size:26px; letter-spacing:1px; }
+  header p { opacity:.92; font-size:14px; margin-top:6px; }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 60px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px; margin-bottom:18px; box-shadow:0 2px 12px rgba(255,36,66,.06); }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tab { flex:1; text-align:center; padding:10px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:15px; color:var(--muted); }
+  .tab.active { background:var(--pink); color:#fff; border-color:var(--pink); font-weight:600; }
+  textarea { width:100%; min-height:96px; border:1.5px solid var(--line); border-radius:10px; padding:12px; font-size:15px; resize:vertical; outline:none; }
+  textarea:focus { border-color:var(--pink); }
+  .hint { font-size:13px; color:var(--muted); margin:8px 2px 0; }
+  .btn { display:block; width:100%; padding:13px; margin-top:14px; border:0; border-radius:10px; background:var(--pink); color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
+  .btn:disabled { opacity:.55; cursor:wait; }
+  .btn.ghost { background:#fff; color:var(--pink); border:1.5px solid var(--pink); font-size:15px; }
+  .btn.small { width:auto; display:inline-block; padding:8px 16px; font-size:14px; margin:0 6px 6px 0; }
+  .error { display:none; background:#fff1f2; border:1px solid #ffc9d1; color:#c81e3a; border-radius:10px; padding:12px 14px; margin-top:14px; font-size:14px; }
+  .error.show { display:block; }
+  .error b { display:block; margin-bottom:2px; }
+  .result-head { display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; }
+  .result-head h2 { font-size:19px; }
+  .badge { font-size:12px; background:#e8f7ee; color:#1a7f4b; border-radius:20px; padding:2px 10px; }
+  .badge.cache { background:#fff3d6; color:#8a6d00; }
+  .meta { color:var(--muted); font-size:14px; margin:6px 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .item { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fafafa; }
+  .item img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; background:#f3e8ea; }
+  .item .actions { display:flex; padding:6px; gap:6px; }
+  .item button { flex:1; border:0; border-radius:7px; padding:7px 4px; font-size:13px; cursor:pointer; background:var(--pink-soft); color:var(--pink); font-weight:600; }
+  video { width:100%; border-radius:10px; background:#000; }
+  h3 { font-size:17px; margin-bottom:10px; }
+  ol.steps { padding-left:20px; }
+  ol.steps li { margin:8px 0; }
+  .faq { border-top:1px solid var(--line); padding:12px 0; }
+  .faq summary { cursor:pointer; font-weight:600; font-size:15px; }
+  .faq p { color:#555; font-size:14px; margin-top:6px; }
+  .history-item { display:flex; justify-content:space-between; gap:10px; padding:10px 4px; border-top:1px solid var(--line); font-size:14px; }
+  .history-item a { color:var(--pink); cursor:pointer; text-decoration:none; font-weight:600; }
+  .history-item button { border:0; background:none; color:var(--muted); cursor:pointer; }
+  .empty { color:var(--muted); font-size:14px; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>小红书去水印</h1>
+  <p>粘贴链接，免费解析无水印原图、视频、实况照片</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="tabs">
+      <div class="tab active" data-mode="single">单条解析</div>
+      <div class="tab" data-mode="batch">批量解析（最多 5 条）</div>
+    </div>
+    <textarea id="input" placeholder="粘贴小红书笔记链接，或整段分享文字，例如：&#10;https://www.xiaohongshu.com/explore/xxx?xsec_token=xxx"></textarea>
+    <p class="hint" id="hint">支持 xiaohongshu.com / rednote.com 笔记链接、xhslink.com 短链接，整段分享文字会自动提取链接。</p>
+    <button class="btn" id="parseBtn">开始解析</button>
+    <div class="error" id="errorBox"><b id="errorTitle"></b><span id="errorMsg"></span><br><button class="btn ghost small" id="retryBtn" style="margin-top:10px">重试</button></div>
+  </section>
+
+  <section class="card" id="resultCard" style="display:none">
+    <div class="result-head"><h2 id="resTitle"></h2><span class="badge cache" id="cacheBadge" style="display:none">缓存命中 · 秒出</span><span class="badge" id="countBadge"></span></div>
+    <p class="meta" id="resMeta"></p>
+    <p class="meta" id="resDesc"></p>
+    <div id="videoBox" style="display:none;margin-bottom:12px"></div>
+    <div class="grid" id="grid"></div>
+    <div style="margin-top:14px">
+      <button class="btn small" id="zipBtn">一键打包 ZIP 下载</button>
+      <button class="btn ghost small" id="openOrigBtn">打开原笔记</button>
+    </div>
+    <p class="hint" id="zipStatus"></p>
+  </section>
+
+  <section class="card">
+    <h3>解析历史</h3>
+    <div id="historyList"><p class="empty">暂无解析记录（保存在本机浏览器）。</p></div>
+    <button class="btn ghost small" id="clearHistoryBtn" style="margin-top:10px">清空历史</button>
+  </section>
+
+  <section class="card">
+    <h3>三步使用教程</h3>
+    <ol class="steps">
+      <li><b>复制链接：</b>在小红书 App 里打开笔记，点右上角分享 → 复制链接。</li>
+      <li><b>粘贴解析：</b>把链接或整段分享文字粘贴到上面，点「开始解析」，服务器会直接抓取原图直链。</li>
+      <li><b>保存内容：</b>预览里逐张下载，或一键打包 ZIP；图片是原图尺寸，无小红书水印。</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h3>常见问题</h3>
+    <details class="faq"><summary>为什么提示“链接已过期”？</summary><p>分享链接里的 xsec_token 有时效。请在小红书 App 里重新分享，复制最新链接再试。</p></details>
+    <details class="faq"><summary>私密 / 已删除的笔记能解析吗？</summary><p>不能。私密、已删除或需要登录才能看的笔记，服务器也拿不到内容，请换一条公开笔记。</p></details>
+    <details class="faq"><summary>图片上还有水印怎么办？</summary><p>解析出的是作者上传的原图，没有小红书水印。如果图上还有淡淡的“公众号”等字样，那是原图素材自带的水印，去水印工具去不掉。</p></details>
+    <details class="faq"><summary>视频和实况照片支持吗？</summary><p>支持。视频笔记会给出无水印 MP4，实况照片会同时给出静态图和动态片段。</p></details>
+    <details class="faq"><summary>批量解析一次能解析几条？</summary><p>最多 5 条，一行一条链接，5 条会并发解析。</p></details>
+    <details class="faq"><summary>解析记录存在哪里？</summary><p>只存在你本机浏览器（localStorage），不会上传到服务器；点“清空历史”可以随时删除。</p></details>
+  </section>
+</main>
+<footer>仅供个人学习使用，请尊重原作者版权 · 解析失败时请先在 App 里重新分享最新链接</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let mode = 'single';
+let lastResults = [];   // [{title, author, noteId, images, video, originalUrl, cached}]
+let lastInput = '';
+
+document.querySelectorAll('.tab').forEach((t) => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+    t.classList.add('active');
+    mode = t.dataset.mode;
+    $('hint').textContent = mode === 'batch'
+      ? '批量模式：一行一条链接，最多 5 条，5 条会并发解析。'
+      : '支持 xiaohongshu.com / rednote.com 笔记链接、xhslink.com 短链接，整段分享文字会自动提取链接。';
+    $('input').placeholder = mode === 'batch'
+      ? '一行一条链接，最多 5 条：\nhttps://www.xiaohongshu.com/explore/xxx\nhttps://www.xiaohongshu.com/explore/yyy'
+      : '粘贴小红书笔记链接，或整段分享文字';
+  });
+});
+
+function extractLinks(text) {
+  const found = text.match(/https?:\/\/[^\s"'<>]+/g) || [];
+  const ids = [...text.matchAll(/([0-9a-f]{24})/gi)].map((m) => m[1]);
+  const links = found.filter((u) => /xiaohongshu\.com|rednote\.com|xhslink\.com/i.test(u));
+  if (links.length) return links;
+  return ids.map((id) => `https://www.xiaohongshu.com/explore/${id}`);
+}
+
+function showError(title, msg) {
+  $('errorTitle').textContent = title || '解析失败';
+  $('errorMsg').textContent = msg || '请重试。';
+  $('errorBox').classList.add('show');
+}
+function hideError() { $('errorBox').classList.remove('show'); }
+
+async function parseOne(url) {
+  const res = await fetch('/api/parse', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    const e = new Error((data.error && data.error.message) || `解析失败（HTTP ${res.status}）`);
+    e.code = data.error && data.error.code;
+    throw e;
+  }
+  return data;
+}
+
+async function doParse() {
+  const text = $('input').value.trim();
+  if (!text) { showError('请先粘贴链接', '粘贴小红书笔记链接，或整段分享文字再解析。'); return; }
+  lastInput = text;
+  hideError();
+  $('resultCard').style.display = 'none';
+  const btn = $('parseBtn');
+  btn.disabled = true; btn.textContent = '解析中…';
+  try {
+    const links = extractLinks(text);
+    if (!links.length) { showError('没有找到小红书链接', '请粘贴小红书笔记链接，或整段分享文字（里面要包含链接）。'); return; }
+    const list = mode === 'batch' ? links.slice(0, 5) : links.slice(0, 1);
+    // Batch: parse concurrently (the speed fix — no waiting for one-by-one).
+    const settled = await Promise.allSettled(list.map((u) => parseOne(u)));
+    const ok = settled.filter((s) => s.status === 'fulfilled').map((s) => s.value);
+    const failed = settled.filter((s) => s.status === 'rejected');
+    if (!ok.length) throw failed[0].reason;
+    if (failed.length) showError('部分链接解析失败', `${failed.length} 条失败：${failed[0].reason.message}`);
+    lastResults = ok;
+    renderResults(ok);
+    ok.forEach(saveHistory);
+    renderHistory();
+  } catch (e) {
+    showError('解析失败', e.message || '请重试。');
+  } finally {
+    btn.disabled = false; btn.textContent = '开始解析';
+  }
+}
+
+function renderResults(results) {
+  const r = results[0];
+  $('resultCard').style.display = 'block';
+  $('resTitle').textContent = r.title || '未命名笔记';
+  $('cacheBadge').style.display = r.cached ? '' : 'none';
+  $('countBadge').textContent = r.images.length ? `${r.images.length} 张图` : (r.video ? '视频' : '');
+  $('resMeta').textContent = `作者：${r.author || '未知'} · 笔记 ID：${r.noteId}${results.length > 1 ? ` · 共解析 ${results.length} 篇` : ''}`;
+  $('resDesc').textContent = r.desc || '';
+  const vb = $('videoBox');
+  if (r.video && r.video.url) {
+    vb.style.display = 'block';
+    vb.innerHTML = '';
+    const v = document.createElement('video');
+    v.controls = true; v.preload = 'metadata'; v.src = r.video.url;
+    vb.appendChild(v);
+    const dl = document.createElement('button');
+    dl.className = 'btn small'; dl.style.marginTop = '8px'; dl.textContent = '下载视频';
+    dl.onclick = () => downloadFile(r.video.url, `${r.title || 'video'}.mp4`);
+    vb.appendChild(dl);
+  } else { vb.style.display = 'none'; vb.innerHTML = ''; }
+  const grid = $('grid');
+  grid.innerHTML = '';
+  r.images.forEach((img, i) => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const im = document.createElement('img');
+    im.src = img.url; im.alt = `${r.title} ${i + 1}`; im.loading = 'lazy';
+    // xhscdn returns 403 with a foreign Referer — never send one.
+    im.referrerPolicy = 'no-referrer';
+    im.onclick = () => window.open(img.url, '_blank', 'noopener');
+    const acts = document.createElement('div');
+    acts.className = 'actions';
+    const b = document.createElement('button');
+    b.textContent = `下载 ${i + 1}${img.livePhoto ? ' · 实况' : ''}`;
+    b.onclick = () => downloadFile(img.url, `${r.title || 'xhs'}_${i + 1}.jpg`);
+    acts.appendChild(b);
+    div.appendChild(im); div.appendChild(acts);
+    grid.appendChild(div);
+  });
+  $('openOrigBtn').onclick = () => window.open(r.originalUrl, '_blank', 'noopener');
+  $('zipStatus').textContent = '';
+}
+
+async function downloadFile(url, filename) {
+  // Fetch with no-referrer so xhscdn does not 403, then save as a blob.
+  const res = await fetch(url, { referrerPolicy: 'no-referrer' });
+  if (!res.ok) throw new Error(`下载失败（HTTP ${res.status}）`);
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function zipDownload() {
+  if (!lastResults.length) return;
+  const r = lastResults[0];
+  if (typeof JSZip === 'undefined') { $('zipStatus').textContent = 'ZIP 组件未加载，请刷新页面再试。'; return; }
+  $('zipStatus').textContent = '打包中…（图片已是压缩格式，这里只存储不压缩，速度更快）';
+  try {
+    const zip = new JSZip();
+    // Download in parallel, 5 at a time.
+    const pool = 5;
+    for (let i = 0; i < r.images.length; i += pool) {
+      const chunk = r.images.slice(i, i + pool);
+      await Promise.all(chunk.map(async (img, j) => {
+        const res = await fetch(img.url, { referrerPolicy: 'no-referrer' });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        zip.file(`${r.title || 'xhs'}_${img.index}.jpg`, blob);
+      }));
+      $('zipStatus').textContent = `打包中… ${Math.min(i + pool, r.images.length)}/${r.images.length}`;
+    }
+    // STORE = no compression: JPEGs are already compressed, compressing
+    // them again only wastes CPU/time and barely shrinks the file.
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${r.title || 'xiaohongshu'}.zip`;
+    a.click();
+    $('zipStatus').textContent = '打包完成，已开始下载。';
+  } catch (e) {
+    $('zipStatus').textContent = '打包失败：' + (e.message || '请逐张下载。');
+  }
+}
+
+// ------------------------------------------------------------ history
+const HIST_KEY = 'xhs-history-v1';
+function loadHistory() { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } }
+function saveHistory(r) {
+  const h = loadHistory().filter((x) => x.noteId !== r.noteId);
+  h.unshift({ noteId: r.noteId, title: r.title, author: r.author, images: r.images.length, video: !!r.video, originalUrl: r.originalUrl, time: new Date().toLocaleString(), result: r });
+  localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 20)));
+}
+function renderHistory() {
+  const h = loadHistory();
+  const box = $('historyList');
+  if (!h.length) { box.innerHTML = '<p class="empty">暂无解析记录（保存在本机浏览器）。</p>'; return; }
+  box.innerHTML = '';
+  h.forEach((item) => {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    const a = document.createElement('a');
+    a.textContent = `${item.title || '未命名'}（${item.images} 张${item.video ? ' · 视频' : ''}）`;
+    a.onclick = () => { lastResults = [item.result]; renderResults([item.result]); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    const del = document.createElement('button');
+    del.textContent = '删除';
+    del.onclick = () => {
+      localStorage.setItem(HIST_KEY, JSON.stringify(loadHistory().filter((x) => x.noteId !== item.noteId)));
+      renderHistory();
+    };
+    div.appendChild(a); div.appendChild(del);
+    box.appendChild(div);
+  });
+}
+
+$('parseBtn').addEventListener('click', doParse);
+$('retryBtn').addEventListener('click', () => { hideError(); doParse(); });
+$('zipBtn').addEventListener('click', zipDownload);
+$('clearHistoryBtn').addEventListener('click', () => { localStorage.removeItem(HIST_KEY); renderHistory(); });
+renderHistory();
+</script>
+</body>
+</html>

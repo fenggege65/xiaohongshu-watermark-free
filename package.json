@@ -1,0 +1,1 @@
+{"description":"小红书去水印下载器（独立部署版）：服务端解析笔记页，返回原图直链，前端并行预览、逐张下载、客户端打包 ZIP。","engines":{"node":">=18"},"name":"xiaohongshu-watermark-free","private":true,"scripts":{"dev":"npx vercel dev","test":"node test-parse.js"},"version":"1.0.0"}
